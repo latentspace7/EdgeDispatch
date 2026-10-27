@@ -12,10 +12,17 @@
 <p align="center">
   <a href="docs/ltu_thesis_b_v1.pdf"><strong>Read the thesis</strong></a> ·
   <a href="https://huggingface.co/latentspace7">🤗 Hugging Face</a> ·
+  <a href="#demo">Demo</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#run-locally">Run locally</a> ·
   <a href="training/README.md">Training &amp; evaluation</a>
 </p>
+
+## Demo
+
+![EdgeDispatch live demo: local support-case lookup and escalated booking-policy comparison](docs/assets/edgedispatch-demo.gif)
+
+A fresh support-case lookup and booking-policy comparison, with live execution decisions, MCP tool calls and streamed answers. Recorded locally with the thesis model and adapter, the configured remote model, and synthetic airline data.
 
 ## About the thesis
 
