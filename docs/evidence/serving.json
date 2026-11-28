@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "checked_unix": 1795834296.418418,
+  "checks": {
+    "token_parity": true,
+    "decision_score_parity": true,
+    "adapter_zero_matches_base": true,
+    "interleaved_scale_isolation": true,
+    "tool_call_and_continuation": true
+  },
+  "predictions": [
+    {
+      "id": "V2-DEV-027-T01",
+      "route": "LOCAL",
+      "margin_difference": 0.0,
+      "token_count": 1111
+    },
+    {
+      "id": "V2-DEV-003-T05",
+      "route": "LOCAL",
+      "margin_difference": 0.0,
+      "token_count": 10164
+    },
+    {
+      "id": "V2-DEV-024-T01",
+      "route": "ESCALATE",
+      "margin_difference": 0.0,
+      "token_count": 1129
+    }
+  ],
+  "base_sha256": "dd1b81e1809192cc2e4bb19255f4d1b3b4a94fbcee0512fea05240f458c738dc",
+  "adapter_sha256": "afe309c6cb2bb9ced698718ec1f8435ef05313ff67da95796a1268f36d045131",
+  "source_adapter_sha256": "6dbf3379a19fbc5707a0811c0215975e0f195ebdba523148e4e126b2499ffbbb",
+  "selection_sha256": "1cd18598b972461064c299e85bcea8eeece663b0aa74ec5a740634987384e3eb",
+  "binary_sha256": "ef0a9fc63e65aaf4b83bf7ae90334d33dafb944faf226014237918b381ae92fc",
+  "decoder": "raw_two_class",
+  "threshold": 0.0,
+  "source_code_sha256": {
+    "server/agent/decision.py": "0965eeb6945252410de51977a7d17a4ebdd9727f14ce6ad766a781ba2fd1053b",
+    "server/agent/scoring.py": "6b3066624a9b9d753148fa6d627eda2bef805200c0f9b0331bbb6caa92170fb2",
+    "training/verify_serving.py": "0d7d73c8b585d7bf57af20cc95b49d890310fa2fd415497f8726f1bb709ac676"
+  },
+  "build_info": "b1-749f688fc",
+  "chat_template_sha256": "0dcc734022e1a9e810191198633f53349482d521176a1f870c1fddf9b553cc54",
+  "servers_stopped": true
+}

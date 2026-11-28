@@ -16,21 +16,21 @@ Copy [`.env.example`](../.env.example) to `.env` and run commands from the EdgeD
 | `EDGE_CONCURRENCY` | Simultaneous executions, default `1` |
 | `EDGE_DEFAULT_ESCALATION_POLICY` | `sticky_escalation` or `reconsider_each_turn` |
 
-The four-epoch adapter uses `EDGE_DECISION_MODE=direct`. Advanced setups can override `EDGE_ADAPTER_PATH`, `EDGE_SERVING_REPORT` and `EDGE_MCP_CONFIG`; artifact identity checks still apply.
+The four-epoch adapter uses `EDGE_DECISION_MODE=direct`. Decisions compare raw first-token LOCAL/ESCALATE scores at threshold zero, before generation penalties. Missing or nonfinite scores trigger the existing escalation safeguard. Advanced setups can override `EDGE_ADAPTER_PATH`, `EDGE_SERVING_REPORT` and `EDGE_MCP_CONFIG`; artifact identity checks still apply.
 
 ## Model files
 
 The model bundle is distributed separately from the EdgeDispatch code. Set `EDGE_ARTIFACTS_DIR` to its location. The default is a sibling folder named `thesis_artifacts`; the checkout folder's name does not affect this setting. No public model download link is available yet.
 
-Local serving requires these paths within the bundle:
+Local serving requires these paths under `releases/lfm2.5-decision-epoch4/` within the bundle:
 
 - `models/lfm-base-Q8_0.gguf`
 - `models/execution-decision-adapter.gguf`
 - `models/serving-check.json`
 - `adapter/adapter_model.safetensors`
-- `accepted_candidate_seal.json`
+- `serving.json`
 
-Use the llama.cpp build recorded in the bundle's serving report. The application verifies the model files against that report before local execution. Model startup commands are in the [README](../README.md#run-locally).
+Use the llama.cpp build recorded in the bundle's serving report. The application verifies the model files against that report before local execution. The report checks label scores, token parity, adapter-disabled execution, interleaved adapter scales and a tool-call continuation. Its published copy is [serving.json](evidence/serving.json). Model startup commands are in the [README](../README.md#run-locally).
 
 ## Optional answer assessment
 

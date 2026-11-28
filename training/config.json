@@ -34,13 +34,15 @@
     "packing": false,
     "assistant_only_loss": true,
     "mask_prompt_and_padding": -100,
-    "loss": "Mean assistant-suffix cross entropy per example, multiplied by training-class weight; all examples retained once per epoch before shuffling",
+    "loss": "Class-weighted binary first-token cross entropy plus 0.1 times remaining-suffix mean cross entropy",
     "save_every_epoch": true,
     "max_sequence_tokens": 24576,
     "class_weights": {
       "LOCAL": 0.9139784946236559,
       "ESCALATE": 1.103896103896104
-    }
+    },
+    "objective": "two_class",
+    "auxiliary_weight": 0.1
   },
   "population": {
     "training": {
@@ -76,5 +78,11 @@
     "evaluation/training_data/train.json": "3965b79e8c7792bb55fe4d29f3815f7bf4373e918e0f7ff9ae2ea5c507a455f1",
     "evaluation/training_data/development/development.json": "6563deea4fddea41808b6e890e01f86f53d56b1509687ead2cb5db8f72ec57be",
     "evaluation/training_data/development/development_requests.json": "9d1ace6f164bd683c026e9892c801cb4f4a22ab56dffe271999315a37d8c5cb3"
+  },
+  "base_files_sha256": {
+    "config.json": "480f63fa8e1efa534ae8b92774b3b53b8d6812d62a726e9ecfc866933662f273",
+    "model.safetensors.index.json": "1be35d0d99dc56f68e6c5b306f7d4d99b6da97d1ab41ee753832bf1495655c4a",
+    "model-00001-of-00002.safetensors": "05be188e6570a7642b4690545ab22ebf4d0a6068775dd776a452eebf738854cc",
+    "model-00002-of-00002.safetensors": "532f803a9e6f127adc124d977503b438d8cc9c18f96e0862bf6835e38867bca8"
   }
 }

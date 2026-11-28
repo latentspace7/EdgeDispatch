@@ -21,6 +21,7 @@ from server.agent.contract import (
     decision_messages,
     decision_prefix,
 )
+from server.agent.scoring import LABEL_TOKENS
 
 ROUTES = {"LOCAL", "ESCALATE"}
 
@@ -129,28 +130,48 @@ def collate(features, weights, pad_id):
     }
 
 
-def weighted_suffix_loss(logits, labels, example_weights):
-    shifted = labels[:, 1:]
-    keep = shifted != -100
-    counts = keep.sum(dim=1)
-    if (counts == 0).any() or logits.shape[:2] != labels.shape:
-        raise ValueError("Each example must contain shifted supervised suffix tokens")
+def weighted_decision_loss(logits, targets, first_tokens, weight, auxiliary_weight=0.1):
     if (
-        example_weights.shape != counts.shape
-        or not torch.isfinite(example_weights).all()
-        or (example_weights <= 0).any()
+        len(targets) != 5
+        or logits.ndim != 2
+        or logits.shape[0] != len(targets)
+        or targets[0].item() not in first_tokens
+        or len(first_tokens) != 2
+        or len(set(first_tokens)) != 2
+        or not math.isfinite(weight)
+        or weight <= 0
+        or not math.isfinite(auxiliary_weight)
+        or auxiliary_weight < 0
     ):
-        raise ValueError("Invalid per-example class weights")
-    losses = F.cross_entropy(
-        logits[:, :-1][keep].float(), shifted[keep], reduction="none"
+        raise ValueError("Invalid decision loss inputs")
+    decision = F.cross_entropy(
+        logits[0, first_tokens].float().unsqueeze(0),
+        targets.new_tensor([first_tokens.index(targets[0].item())]),
     )
-    example_ids = torch.arange(labels.shape[0], device=labels.device)[
-        :, None
-    ].expand_as(shifted)[keep]
-    sums = torch.zeros(
-        labels.shape[0], device=logits.device, dtype=losses.dtype
-    ).scatter_add(0, example_ids, losses)
-    return ((sums / counts) * example_weights).mean()
+    suffix = F.cross_entropy(logits[1:].float(), targets[1:], reduction="mean")
+    return (decision + auxiliary_weight * suffix) * weight
+
+
+def training_loss(model, batch, auxiliary_weight):
+    if batch["labels"].shape[0] != 1:
+        raise ValueError("Decision training requires batch size one")
+    labels = batch["labels"][0]
+    positions = torch.where(labels != -100)[0]
+    if len(positions) != 5 or positions[0] < 1:
+        raise ValueError("Expected five supervised suffix tokens")
+    logits = model(
+        input_ids=batch["input_ids"],
+        attention_mask=batch["attention_mask"],
+        use_cache=False,
+        logits_to_keep=positions - 1,
+    ).logits[0]
+    return weighted_decision_loss(
+        logits,
+        labels[positions],
+        list(LABEL_TOKENS.values()),
+        batch["example_weights"][0].item(),
+        auxiliary_weight,
+    )
 
 
 def metrics(rows, predictions):
@@ -167,6 +188,8 @@ def metrics(rows, predictions):
     valid_escalations = sum(p == "ESCALATE" for p in predictions)
     return {
         "rows": len(rows),
+        "accuracy": sum(hits.values()) / len(rows),
+        "correct": sum(hits.values()),
         "class_counts": dict(n),
         "balanced_accuracy": (
             hits["LOCAL"] / n["LOCAL"] + hits["ESCALATE"] / n["ESCALATE"]
@@ -250,6 +273,11 @@ def load_inputs(config_path, root):
     cfg = read(config_path)
     if cfg["base_model"] != BASE_MODEL or cfg["base_revision"] != BASE_REVISION:
         raise ValueError("Wrong base identity")
+    if (
+        cfg["training"]["objective"] != "two_class"
+        or cfg["training"]["auxiliary_weight"] != 0.1
+    ):
+        raise ValueError("Wrong decision objective")
     for path, expected in cfg["input_sha256"].items():
         if sha(root / path) != expected:
             raise ValueError(f"Frozen input changed: {path}")
@@ -312,6 +340,19 @@ def initialize_adapter(model, cfg):
 
 
 def score_model(model, tokenizer, rows, encoded):
+    from transformers import GenerationConfig
+
+    generation = GenerationConfig(
+        do_sample=False,
+        max_new_tokens=6,
+        repetition_penalty=1.1,
+        eos_token_id=tokenizer.convert_tokens_to_ids("<|im_end|>"),
+        pad_token_id=tokenizer.pad_token_id,
+        bos_token_id=tokenizer.bos_token_id,
+        use_cache=True,
+        return_dict_in_generate=True,
+        output_logits=True,
+    )
     predictions, details = [], []
     model.eval()
     with torch.inference_mode():
@@ -320,17 +361,16 @@ def score_model(model, tokenizer, rows, encoded):
             output = model.generate(
                 input_ids=ids,
                 attention_mask=torch.ones_like(ids),
-                do_sample=False,
-                max_new_tokens=8,
-                eos_token_id=tokenizer.convert_tokens_to_ids("<|im_end|>"),
-                pad_token_id=tokenizer.pad_token_id,
-                use_cache=True,
+                generation_config=generation,
             )
-            raw = tokenizer.decode(output[0, ids.shape[1] :], skip_special_tokens=False)
-            clean = tokenizer.decode(
-                output[0, ids.shape[1] :], skip_special_tokens=True
-            ).strip()
-            prediction = clean if clean in ROUTES else "INVALID"
+            logprobs = output.logits[0][0].float().log_softmax(-1)
+            scores = {
+                label: logprobs[token].item() for label, token in LABEL_TOKENS.items()
+            }
+            margin = scores["ESCALATE"] - scores["LOCAL"]
+            if not math.isfinite(margin):
+                raise ValueError("Nonfinite decision score")
+            prediction = "ESCALATE" if margin >= 0 else "LOCAL"
             predictions.append(prediction)
             details.append(
                 {
@@ -338,7 +378,8 @@ def score_model(model, tokenizer, rows, encoded):
                     "session": row["session"],
                     "expected": row["target"],
                     "prediction": prediction,
-                    "raw": raw,
+                    "first_token_logprobs": scores,
+                    "escalate_minus_local_margin": margin,
                 }
             )
     return {"metrics": grouped_metrics(rows, predictions), "predictions": details}
@@ -374,6 +415,11 @@ def main():
     dev_encoded = [
         encode_row(tokenizer, r, cfg["development_max_sequence_tokens"]) for r in dev
     ]
+    for rows, encodings in ((train, train_encoded), (dev, dev_encoded)):
+        for row, enc in zip(rows, encodings):
+            suffix = [token for token in enc["labels"] if token != -100]
+            if len(suffix) != 5 or suffix[0] != LABEL_TOKENS[row["target"]]:
+                raise ValueError("Decision token identity changed")
     print(
         json.dumps(
             {
@@ -404,6 +450,9 @@ def main():
         or args.model_dir.resolve().parent.name != "snapshots"
     ):
         raise ValueError("Use the exact pinned Hugging Face snapshot directory")
+    for name, expected in cfg["base_files_sha256"].items():
+        if sha(args.model_dir / name) != expected:
+            raise ValueError(f"Base weights changed: {name}")
     if args.execute_training:
         probe = read(args.memory_report) if args.memory_report else {}
         if (
@@ -451,6 +500,8 @@ def main():
             "Model cannot accept the frozen full development context limit"
         )
     model, initialization = initialize_adapter(model, cfg)
+    model.peft_config["default"].base_model_name_or_path = BASE_MODEL
+    model.peft_config["default"].revision = BASE_REVISION
     write(args.output / "initialization_verification.json", initialization)
     model.gradient_checkpointing_enable(
         gradient_checkpointing_kwargs={"use_reentrant": False}
@@ -471,14 +522,7 @@ def main():
             ).items()
         }
         model.train()
-        output = model(
-            input_ids=batch["input_ids"],
-            attention_mask=batch["attention_mask"],
-            use_cache=False,
-        )
-        loss = weighted_suffix_loss(
-            output.logits, batch["labels"], batch["example_weights"]
-        )
+        loss = training_loss(model, batch, t["auxiliary_weight"])
         if not torch.isfinite(loss):
             raise RuntimeError("Non-finite memory-probe loss")
         loss.backward()
@@ -489,8 +533,15 @@ def main():
         ):
             raise RuntimeError("No LoRA gradient in memory probe")
         backward_peak = torch.cuda.max_memory_allocated()
+        probe_optimizer = torch.optim.AdamW(
+            [p for p in model.parameters() if p.requires_grad],
+            lr=t["learning_rate"],
+            weight_decay=t["weight_decay"],
+        )
+        probe_optimizer.step()
+        optimizer_peak = torch.cuda.max_memory_allocated()
         model.zero_grad(set_to_none=True)
-        del output, loss, batch
+        del loss, batch, probe_optimizer
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         requests = read(args.artifacts_dir / cfg["development_requests"])
@@ -514,7 +565,7 @@ def main():
             output = model(
                 input_ids=ids,
                 attention_mask=torch.ones_like(ids),
-                use_cache=True,
+                use_cache=False,
                 logits_to_keep=1,
             )
             if not torch.isfinite(output.logits).all():
@@ -528,19 +579,17 @@ def main():
             "longest_training_id": train[index]["id"],
             "training_full_tokens": len(train_encoded[index]["input_ids"]),
             "backward_peak_gpu_bytes": backward_peak,
+            "optimizer_peak_gpu_bytes": optimizer_peak,
             "longest_development_id": longest_id,
             "development_prompt_tokens": len(longest),
             "prefill_peak_gpu_bytes": torch.cuda.max_memory_allocated(),
-            "optimizer_steps": 0,
+            "optimizer_steps": 1,
             "generated_decisions": 0,
             "saved_adapters": 0,
         }
         write(args.output / "memory_probe.json", report)
         print(json.dumps(report), flush=True)
         return
-    random.seed(t["seed"])
-    torch.manual_seed(t["seed"])
-    torch.cuda.manual_seed_all(t["seed"])
     optimizer = torch.optim.AdamW(
         [p for p in model.parameters() if p.requires_grad],
         lr=t["learning_rate"],
@@ -566,21 +615,14 @@ def main():
                     tokenizer.pad_token_id,
                 ).items()
             }
-            output = model(
-                input_ids=batch["input_ids"],
-                attention_mask=batch["attention_mask"],
-                use_cache=False,
-            )
-            loss = weighted_suffix_loss(
-                output.logits, batch["labels"], batch["example_weights"]
-            )
+            loss = training_loss(model, batch, t["auxiliary_weight"])
             if not torch.isfinite(loss):
                 raise RuntimeError("Non-finite weighted loss; preserve run and stop")
             (loss / accumulation_group_size(n, len(order), accumulation)).backward()
             history.append(
                 {"epoch": epoch, "id": train[index]["id"], "weighted_loss": loss.item()}
             )
-            del output, loss, batch
+            del loss, batch
             if n % accumulation == 0 or n == len(order):
                 torch.nn.utils.clip_grad_norm_(
                     model.parameters(), 1.0, error_if_nonfinite=True
@@ -633,10 +675,36 @@ def main():
         )
     if optimizer_steps != steps:
         raise RuntimeError("Optimizer step count disagrees with sealed schedule")
+    eligible = [
+        r
+        for r in reports
+        if r["metrics"]["failure_recall"] >= 0.6
+        and r["metrics"]["local_success_recall"] >= 0.5
+        and r["metrics"]["invalid"] == 0
+    ]
+    selected = max(
+        eligible,
+        key=lambda r: (
+            r["metrics"]["accuracy"],
+            r["metrics"]["balanced_accuracy"],
+            -r["epoch"],
+        ),
+        default=None,
+    )
+    write(
+        args.output / "selection.json",
+        {
+            "epoch": selected["epoch"] if selected else None,
+            "metrics": selected["metrics"] if selected else None,
+            "decoder": "raw_two_class",
+            "threshold": 0.0,
+            "selection_split": "development",
+        },
+    )
     write(
         args.output / "arm_completion.json",
         {
-            "status": "completed_unselected",
+            "status": "completed",
             "arm": "fresh",
             "epochs": t["epochs"],
             "optimizer_steps": optimizer_steps,

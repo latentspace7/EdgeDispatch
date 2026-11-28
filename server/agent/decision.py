@@ -10,9 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from .contract import (
     Decision,
     decision_prefix,
-    lora_settings,
-    parse_decision,
 )
+from .scoring import decision_from_scores, score_request
 
 
 class TemplateResponse(BaseModel):
@@ -47,7 +46,7 @@ class DecisionClient:
         ):
             raise ValueError("Invalid local server URL")
         self.mode = "direct"
-        self.output_tokens = 6
+        self.output_tokens = 1
         if context_tokens < 0 or 0 < context_tokens <= self.output_tokens:
             raise ValueError("Context must be automatic or leave room for the decision")
         if timeout <= 0:
@@ -126,34 +125,24 @@ class DecisionClient:
         prompt = decision_prefix(request)
         adapter_id = await self.adapter_id()
         tokens = await self.tokenize(prompt)
-        if len(tokens) + 6 > self.context_tokens:
+        if len(tokens) + self.output_tokens > self.context_tokens:
             return Decision("ESCALATE", "decision_context_exceeded")
         response = await self.client.post(
             "completion",
-            json={
-                "prompt": tokens,
-                "n_predict": 6,
-                "temperature": 0,
-                "repeat_penalty": 1.1,
-                "repeat_last_n": len(tokens) + 6,
-                "stream": False,
-                "stop": ["<|im_end|>"],
-                "cache_prompt": False,
-                **lora_settings(adapter_id, decision=True),
-            },
+            json=score_request(tokens, adapter_id),
         )
         response.raise_for_status()
         result = response.json()
         if not isinstance(result, dict):
             raise TypeError("Unexpected completion response")
-        if result.get("truncated") or result.get("tokens_evaluated", len(tokens)) < len(
-            tokens
+        evaluated = result.get("tokens_evaluated")
+        if (
+            result.get("truncated")
+            or type(evaluated) is not int
+            or evaluated < len(tokens)
         ):
             return Decision("ESCALATE", "decision_context_truncated")
-        raw = result.get("content")
-        if not isinstance(raw, str):
-            raise TypeError("Missing decision content")
-        return parse_decision(raw)
+        return decision_from_scores(result)
 
     async def close(self) -> None:
         await self.client.aclose()

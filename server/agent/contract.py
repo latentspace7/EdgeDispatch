@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import Any
 
 BASE_MODEL = "LiquidAI/LFM2.5-2.6B"
+BASE_REVISION = "a4e00e83c0979ee9deb88d04b6360599fa956656"
+MODEL_RELEASE = "releases/lfm2.5-decision-epoch4"
 ACCEPTED_REPORT_SHA256 = (
-    "2f7abf66b77e0430d3755f6c97b01da6f780f2d3f2752f82893b16646e74b9e2"
+    "5a32efaba7c3446559c1253a428249156718c92fd19ac5686d787a7483e2094f"
 )
 SYSTEM_PROMPT = (
     "You are the EdgeDispatch execution router. Given the conversation and "
@@ -26,13 +28,18 @@ def sha256_file(path: Path) -> str:
 
 
 def runtime_checks_passed(report: dict[str, Any]) -> bool:
-    if not isinstance(report, dict) or report.get("error"):
+    if (
+        not isinstance(report, dict)
+        or report.get("error")
+        or report.get("passed") is not True
+    ):
         return False
     checks = report.get("checks")
     return isinstance(checks, dict) and all(
         checks.get(name) is True
         for name in (
             "token_parity",
+            "decision_score_parity",
             "adapter_zero_matches_base",
             "interleaved_scale_isolation",
             "tool_call_and_continuation",
@@ -136,15 +143,17 @@ def verify_artifacts(
     artifacts_dir: Path, adapter_path: Path, report_path: Path
 ) -> dict[str, Any]:
     if sha256_file(report_path) != ACCEPTED_REPORT_SHA256:
-        raise ValueError("Serving report is not the accepted thesis candidate")
+        raise ValueError("Serving report does not match the selected model")
     report = json.loads(report_path.read_text())
     if not runtime_checks_passed(report):
         raise ValueError("Serving report did not pass the required runtime checks")
     paths = {
         "base": adapter_path.parent / "lfm-base-Q8_0.gguf",
         "adapter": adapter_path,
-        "source_adapter": artifacts_dir / "adapter/adapter_model.safetensors",
-        "selection": artifacts_dir / "accepted_candidate_seal.json",
+        "source_adapter": artifacts_dir
+        / MODEL_RELEASE
+        / "adapter/adapter_model.safetensors",
+        "selection": artifacts_dir / MODEL_RELEASE / "serving.json",
     }
     for name, path in paths.items():
         if sha256_file(path) != report[f"{name}_sha256"]:

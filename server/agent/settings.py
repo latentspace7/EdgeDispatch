@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from .contract import BASE_MODEL
+from .contract import BASE_MODEL, MODEL_RELEASE
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,7 +42,9 @@ class AppConfig(BaseSettings):
     )
     adapter_path: str = Field(
         default_factory=lambda data: str(
-            data["artifacts_dir"] / "models/execution-decision-adapter.gguf"
+            data["artifacts_dir"]
+            / MODEL_RELEASE
+            / "models/execution-decision-adapter.gguf"
         )
     )
     remote_model: str = Field(
@@ -55,7 +57,9 @@ class AppConfig(BaseSettings):
     max_turns: int = Field(default=10, ge=1, validation_alias="EDGE_MAX_MODEL_CALLS")
     concurrency: int = Field(default=1, ge=1)
     serving_report: Path = Field(
-        default_factory=lambda data: data["artifacts_dir"] / "models/serving-check.json"
+        default_factory=lambda data: (
+            data["artifacts_dir"] / MODEL_RELEASE / "models/serving-check.json"
+        )
     )
     default_policy: Literal["reconsider_each_turn", "sticky_escalation"] = Field(
         default="sticky_escalation", validation_alias="EDGE_DEFAULT_ESCALATION_POLICY"

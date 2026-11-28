@@ -1,0 +1,271 @@
+{
+  "model": "LiquidAI/LFM2.5-2.6B",
+  "revision": "a4e00e83c0979ee9deb88d04b6360599fa956656",
+  "config": {
+    "model": "LiquidAI/LFM2.5-2.6B",
+    "revision": "a4e00e83c0979ee9deb88d04b6360599fa956656",
+    "prompt_sha256": "e0a27ace2221f5904349f4a77091ea03f998b2b36a5614e4fe9f9b668d7b938a",
+    "objective": "two_class",
+    "weighting": "balanced",
+    "include_state": false,
+    "auxiliary_weight": 0.1,
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0.05,
+      "target_modules": [
+        "w1",
+        "w2",
+        "w3",
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "in_proj",
+        "out_proj"
+      ],
+      "bias": "none",
+      "dora": false,
+      "rslora": false
+    },
+    "training": {
+      "seed": 424244,
+      "epochs": 4,
+      "learning_rate": 5e-05,
+      "warmup_ratio": 0.1,
+      "batch_size": 1,
+      "accumulation": 16
+    },
+    "held_out_families": [],
+    "arm": "decision_loss"
+  },
+  "data": {
+    "training_rows": 1020,
+    "validation_rows": 199,
+    "max_training_tokens": 23611,
+    "max_validation_tokens": 10169,
+    "truncated": 0,
+    "class_weights": {
+      "LOCAL": 0.9139784946236559,
+      "ESCALATE": 1.103896103896104
+    }
+  },
+  "identity": {
+    "config_sha256": "b1b8df0e563a06361beed8a88d16cc14d45f0ac173564b3655f072a57f52ab90",
+    "code": {
+      "common.py": "3cece97c5145d37b5e611518761e8c45ced07b756fb7e6b4bd2633aa0b97c57a",
+      "contract.py": "46ceede1b7b4b0b8b02cea3014d80d6abbc6717a71d5142cdc421d2f37baa477",
+      "questions.py": "54c874379a9efd00a639dce0dce3a66073aef8c453780151e2f4138a319a35d1",
+      "prepare_data.py": "7501cd0ee39a3e355a41335e4e846d51679f999308aeee9291afe6537ff9f07a",
+      "metrics.py": "efc5355d531253e004584ac78867885b2ec70b3c2592c975f4150789bdecbfb6",
+      "state_summary.py": "22eb36f0e0a83d753e7cd730ecbd694a22baad833e0f7bad0b83388add323651",
+      "selection.py": "9a70048f89143c87d3c7610a4dd022c1a906d14fd799c4d61824ebe2bc4af409",
+      "gpu_data.py": "c10c3c9cb10a0a000c06a4d711fa3617c5fdcd8019e43c8940aec478b3d88afd",
+      "model_io.py": "207599802666b1e24b67570d92f7e9d7678715590e41368eae084bae47de9910",
+      "train.py": "5cf804048b96570731f4a52e19c57d5f753da9f3f6b18b628395268f25907534",
+      "requirements-gpu.txt": "6fb7451c41b908d009c4868a5116ece5677c5cf99769580a045151a6618908a6"
+    },
+    "data_manifest_sha256": "33b4a7234942c71ca302fb9020199b80bd13d4e72d3c72192b0b39e76460ea11",
+    "environment": {
+      "gpu": "NVIDIA RTX 6000 Ada Generation",
+      "cuda": "12.8",
+      "packages": {
+        "torch": "2.8.0+cu128",
+        "transformers": "5.23.0",
+        "peft": "0.21.3",
+        "accelerate": "1.16.0",
+        "safetensors": "0.8.0"
+      }
+    }
+  },
+  "completion": {
+    "status": "completed",
+    "epochs": 4,
+    "optimizer_steps": 256,
+    "example_presentations": 4080,
+    "primary_selection": {
+      "epoch": 4,
+      "metrics": {
+        "attempted": 199,
+        "scored": 199,
+        "correct": 146,
+        "accuracy": 0.7336683417085427,
+        "failure_recall": 0.6595744680851063,
+        "local_success_recall": 0.8,
+        "balanced_accuracy": 0.7297872340425532,
+        "false_escalations": 21,
+        "missed_failures": 32,
+        "escalation_rate": 0.41708542713567837,
+        "invalid": 0,
+        "class_counts": {
+          "LOCAL": 105,
+          "ESCALATE": 94
+        },
+        "confusion": {
+          "LOCAL -> ESCALATE": 21,
+          "ESCALATE -> LOCAL": 32,
+          "ESCALATE -> ESCALATE": 62,
+          "LOCAL -> LOCAL": 84
+        }
+      }
+    },
+    "elapsed_seconds": 6018.315742184059,
+    "identity_sha256": "80ac59388b151fd1a0d366b7bbd4e18632b9210b17574b0667beb8c032c4502a"
+  },
+  "selected_hf_adapter_sha256": "6dbf3379a19fbc5707a0811c0215975e0f195ebdba523148e4e126b2499ffbbb",
+  "development": {
+    "1": {
+      "metrics": {
+        "attempted": 199,
+        "scored": 199,
+        "correct": 114,
+        "accuracy": 0.5728643216080402,
+        "failure_recall": 0.7978723404255319,
+        "local_success_recall": 0.37142857142857144,
+        "balanced_accuracy": 0.5846504559270517,
+        "false_escalations": 66,
+        "missed_failures": 19,
+        "escalation_rate": 0.7085427135678392,
+        "invalid": 0,
+        "class_counts": {
+          "LOCAL": 105,
+          "ESCALATE": 94
+        },
+        "confusion": {
+          "LOCAL -> LOCAL": 39,
+          "ESCALATE -> ESCALATE": 75,
+          "ESCALATE -> LOCAL": 19,
+          "LOCAL -> ESCALATE": 66
+        }
+      },
+      "source_sha256": "8eb8deed0150a8eb989c7fcede23881e72e88360e2b5c9a4c0c46da7a45dfcd3"
+    },
+    "2": {
+      "metrics": {
+        "attempted": 199,
+        "scored": 199,
+        "correct": 133,
+        "accuracy": 0.6683417085427136,
+        "failure_recall": 0.5531914893617021,
+        "local_success_recall": 0.7714285714285715,
+        "balanced_accuracy": 0.6623100303951368,
+        "false_escalations": 24,
+        "missed_failures": 42,
+        "escalation_rate": 0.38190954773869346,
+        "invalid": 0,
+        "class_counts": {
+          "LOCAL": 105,
+          "ESCALATE": 94
+        },
+        "confusion": {
+          "LOCAL -> LOCAL": 81,
+          "ESCALATE -> ESCALATE": 52,
+          "ESCALATE -> LOCAL": 42,
+          "LOCAL -> ESCALATE": 24
+        }
+      },
+      "source_sha256": "4dd87a69abd70669338b4048834b6a0d8dfe130eb7d98bb56577bd875419f92f"
+    },
+    "3": {
+      "metrics": {
+        "attempted": 199,
+        "scored": 199,
+        "correct": 138,
+        "accuracy": 0.6934673366834171,
+        "failure_recall": 0.5531914893617021,
+        "local_success_recall": 0.819047619047619,
+        "balanced_accuracy": 0.6861195542046605,
+        "false_escalations": 19,
+        "missed_failures": 42,
+        "escalation_rate": 0.35678391959798994,
+        "invalid": 0,
+        "class_counts": {
+          "LOCAL": 105,
+          "ESCALATE": 94
+        },
+        "confusion": {
+          "LOCAL -> LOCAL": 86,
+          "ESCALATE -> LOCAL": 42,
+          "ESCALATE -> ESCALATE": 52,
+          "LOCAL -> ESCALATE": 19
+        }
+      },
+      "source_sha256": "fa6895d81d18ec65f798b0c07ca1da616ab1c3b09df427aa6e238cb2c916be6f"
+    },
+    "4": {
+      "metrics": {
+        "attempted": 199,
+        "scored": 199,
+        "correct": 146,
+        "accuracy": 0.7336683417085427,
+        "failure_recall": 0.6595744680851063,
+        "local_success_recall": 0.8,
+        "balanced_accuracy": 0.7297872340425532,
+        "false_escalations": 21,
+        "missed_failures": 32,
+        "escalation_rate": 0.41708542713567837,
+        "invalid": 0,
+        "class_counts": {
+          "LOCAL": 105,
+          "ESCALATE": 94
+        },
+        "confusion": {
+          "LOCAL -> ESCALATE": 21,
+          "ESCALATE -> LOCAL": 32,
+          "ESCALATE -> ESCALATE": 62,
+          "LOCAL -> LOCAL": 84
+        }
+      },
+      "source_sha256": "03794642cabb851ce8da74b3a8786f269efa4ae336a3605f7df5ac7d81fb2686"
+    }
+  },
+  "native_development": {
+    "attempted": 199,
+    "scored": 199,
+    "correct": 147,
+    "accuracy": 0.7386934673366834,
+    "failure_recall": 0.7021276595744681,
+    "local_success_recall": 0.7714285714285715,
+    "balanced_accuracy": 0.7367781155015198,
+    "false_escalations": 24,
+    "missed_failures": 28,
+    "escalation_rate": 0.45226130653266333,
+    "invalid": 0,
+    "class_counts": {
+      "LOCAL": 105,
+      "ESCALATE": 94
+    },
+    "confusion": {
+      "LOCAL -> ESCALATE": 24,
+      "ESCALATE -> LOCAL": 28,
+      "ESCALATE -> ESCALATE": 66,
+      "LOCAL -> LOCAL": 81
+    }
+  },
+  "fifth_epoch": {
+    "metrics": {
+      "attempted": 199,
+      "scored": 199,
+      "correct": 142,
+      "accuracy": 0.7135678391959799,
+      "failure_recall": 0.6063829787234043,
+      "local_success_recall": 0.8095238095238095,
+      "balanced_accuracy": 0.7079533941236069,
+      "false_escalations": 20,
+      "missed_failures": 37,
+      "escalation_rate": 0.3869346733668342,
+      "invalid": 0,
+      "class_counts": {
+        "LOCAL": 105,
+        "ESCALATE": 94
+      },
+      "confusion": {
+        "LOCAL -> ESCALATE": 20,
+        "ESCALATE -> LOCAL": 37,
+        "ESCALATE -> ESCALATE": 57,
+        "LOCAL -> LOCAL": 85
+      }
+    },
+    "source_sha256": "359ca2ae9eeb0177a8a3d1f3d8018445725afc85c94bc2ed4131250fd6c81426",
+    "selected": false
+  }
+}

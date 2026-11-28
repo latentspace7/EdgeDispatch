@@ -43,13 +43,17 @@ Supervisor: Dr. Phu Lai · [Completed thesis (PDF)](docs/ltu_thesis_b_v1.pdf)
 
 | Measurement | Reported result |
 | --- | --- |
-| Reviewed local failures identified for escalation | **100/111 · 90.09% recall** |
+| Execution-decision accuracy | **164/197 · 83.25%** |
+| Reviewed local failures identified for escalation | **96/111 · 86.49% recall** |
+| Reviewed local successes retained | **68/86 · 79.07% recall** |
 | Mixed-workload requests completed locally | **26/50 · 52%** |
 | Mixed-workload answer delivery | **50/50** |
 | Correctness / faithfulness judge passes | **46/50 · 92%** / **47/50 · 94%** |
 | Remote execution API-cost reduction | **13.74%** relative to remote-only |
 
-Classifier results cover 197 scored contexts from 200 attempted contexts. Answer-quality and cost results use the fixed 50-question mixed workload, with GPT-5.6 Luna as the remote executor and Phoenix native evaluators. They describe this experiment, and API-cost savings exclude local hardware and evaluation costs. See Chapters 4–5 of the thesis for methods, denominators and limitations, or inspect the [recomputed results](docs/evidence/results.json).
+Classifier results cover 197 resolved contexts from 200 historical requests, using the selected binary-loss adapter and raw two-class scores at threshold zero. The checkpoint was selected on development data. This is a single-seed evaluation on a previously examined set. [Prediction records](docs/evidence/classifier_predictions.json) and the [model and evaluation identities](docs/evidence/classifier_manifest.json) accompany the [recomputed results](docs/evidence/results.json).
+
+Answer-quality and cost results use the thesis's recorded 50-question mixed workload, its original adapter, GPT-5.6 Luna as the remote executor and Phoenix native evaluators. Their adapter identity is recorded separately in the results file; these measurements have not been repeated with the selected binary-loss classifier. API-cost savings exclude local hardware and evaluation costs.
 
 ## Architecture
 
@@ -117,7 +121,7 @@ npm run dev -- --host 127.0.0.1 --strictPort
 
 Open [the workspace](http://127.0.0.1:5173). **Settings & connections** shows model, MCP and Redis readiness. The backend starts the MCP servers automatically. [API documentation](http://127.0.0.1:8000/docs) and [health](http://127.0.0.1:8000/api/health) are available locally.
 
-Chats default to **Stay remote after escalation**. Select **Classify every new request** to reassess each turn. The selected thesis adapter uses the `direct` decision format. [Configuration and optional answer assessment](docs/configuration.md) explain the remaining settings.
+Chats default to **Stay remote after escalation**. Select **Classify every new request** to reassess each turn. The selected adapter uses the `direct` input format and raw LOCAL/ESCALATE scores. [Configuration and optional answer assessment](docs/configuration.md) explain the remaining settings.
 
 This is a single-user research application. Keep services bound to loopback. Escalation sends relevant conversation history and tool results to the remote provider, and local JSONL history also contains this content.
 

@@ -1,0 +1,113 @@
+{
+  "model": "LiquidAI/LFM2.5-2.6B",
+  "revision": "a4e00e83c0979ee9deb88d04b6360599fa956656",
+  "epoch": 4,
+  "seed": 424244,
+  "adapter_sha256": "afe309c6cb2bb9ced698718ec1f8435ef05313ff67da95796a1268f36d045131",
+  "hf_adapter_sha256": "6dbf3379a19fbc5707a0811c0215975e0f195ebdba523148e4e126b2499ffbbb",
+  "base_gguf_sha256": "dd1b81e1809192cc2e4bb19255f4d1b3b4a94fbcee0512fea05240f458c738dc",
+  "system_prompt_sha256": "e0a27ace2221f5904349f4a77091ea03f998b2b36a5614e4fe9f9b668d7b938a",
+  "threshold": 0.0,
+  "primary_decoder": "raw_two_class",
+  "selection_split": "development",
+  "frozen_unix": 1795830008.116946,
+  "evaluation_set": "historical_test",
+  "fresh_independent_test": false,
+  "predictions_sha256": "bbda4dbc3d22b6995fd6694605b15c0be316a4d11b504605ae5dfe3763c60b3b",
+  "reference_labels_sha256": "9714d74908d141a77c311957fb696c12bf105a1d142210babfc66dd9db81cd76",
+  "source_predictions_sha256": "3f890761035fc0b5e22b426a871fd8036d6749aa661ad277b2b08b025e675e2b",
+  "source_report_sha256": "afdced3b40dae06b92213b4b4d3c99acec4090e2ca924c59a2f48b6abcdc2ce5",
+  "selection_sha256": "e03f022865020734e6793af6ba9cb556c86e85602bb106dadaed8e299c732b93",
+  "serving_sha256": "1cd18598b972461064c299e85bcea8eeece663b0aa74ec5a740634987384e3eb",
+  "native_development": {
+    "attempted": 199,
+    "scored": 199,
+    "correct": 147,
+    "accuracy": 0.7386934673366834,
+    "failure_recall": 0.7021276595744681,
+    "local_success_recall": 0.7714285714285715,
+    "balanced_accuracy": 0.7367781155015198,
+    "false_escalations": 24,
+    "missed_failures": 28,
+    "escalation_rate": 0.45226130653266333,
+    "invalid": 0,
+    "class_counts": {
+      "LOCAL": 105,
+      "ESCALATE": 94
+    },
+    "confusion": {
+      "LOCAL -> ESCALATE": 24,
+      "ESCALATE -> LOCAL": 28,
+      "ESCALATE -> ESCALATE": 66,
+      "LOCAL -> LOCAL": 81
+    }
+  },
+  "paired_comparisons": {
+    "served_vs_original_greedy": {
+      "accuracy_difference": 0.07614213197969544,
+      "improved": 25,
+      "regressed": 10,
+      "conversation_bootstrap_95": [
+        0.025380710659898477,
+        0.12307692307692308
+      ],
+      "resamples": 2000,
+      "note": "Conditional on observed task families; not unseen-family uncertainty."
+    },
+    "raw_vs_original_raw": {
+      "accuracy_difference": 0.04060913705583756,
+      "improved": 15,
+      "regressed": 7,
+      "conversation_bootstrap_95": [
+        -0.00510204081632653,
+        0.08629441624365482
+      ],
+      "resamples": 2000,
+      "note": "Conditional on observed task families; not unseen-family uncertainty."
+    },
+    "served_vs_matched_baseline_served": {
+      "accuracy_difference": 0.04060913705583756,
+      "improved": 15,
+      "regressed": 7,
+      "conversation_bootstrap_95": [
+        -0.005076142131979695,
+        0.08808290155440414
+      ],
+      "resamples": 2000,
+      "note": "Conditional on observed task families; not unseen-family uncertainty."
+    },
+    "raw_vs_matched_baseline_raw": {
+      "accuracy_difference": 0.04060913705583756,
+      "improved": 15,
+      "regressed": 7,
+      "conversation_bootstrap_95": [
+        -0.005076142131979695,
+        0.08808290155440414
+      ],
+      "resamples": 2000,
+      "note": "Conditional on observed task families; not unseen-family uncertainty."
+    },
+    "calibrated_vs_original_calibrated": {
+      "accuracy_difference": 0.005076142131979695,
+      "improved": 11,
+      "regressed": 10,
+      "conversation_bootstrap_95": [
+        -0.04522613065326633,
+        0.05102040816326531
+      ],
+      "resamples": 2000,
+      "note": "Conditional on observed task families; not unseen-family uncertainty."
+    },
+    "calibrated_vs_matched_baseline_calibrated": {
+      "accuracy_difference": 0.0,
+      "improved": 11,
+      "regressed": 11,
+      "conversation_bootstrap_95": [
+        -0.04568527918781726,
+        0.04522613065326633
+      ],
+      "resamples": 2000,
+      "note": "Conditional on observed task families; not unseen-family uncertainty."
+    }
+  }
+}

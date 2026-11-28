@@ -2,15 +2,23 @@
 name = "edgedispatch-training"
 version = "1.0.0"
 description = "Reproduction of the final EdgeDispatch execution-decision LoRA"
-requires-python = ">=3.12,<3.15"
+requires-python = ">=3.12,<3.14"
 dependencies = []
 
 [project.optional-dependencies]
 gpu = [
-  "peft>=0.18,<1",
-  "safetensors>=0.7,<1",
-  "torch>=2.11,<3",
-  "transformers>=5.16,<6",
+  "peft==0.21.3",
+  "safetensors==0.8.0",
+  "torch==2.8.0",
+  "transformers==5.23.0",
+  "accelerate==1.16.0",
+  "huggingface-hub==2.4.0",
+  "tokenizers==0.23.3",
+]
+verification = [
+  "httpx>=0.28,<1",
+  "pydantic>=2.13,<3",
+  "tokenizers==0.23.3",
 ]
 
 [tool.ruff]
@@ -18,3 +26,4 @@ target-version = "py312"
 
 [tool.ruff.lint.per-file-ignores]
 "train.py" = ["E402"]
+"verify_serving.py" = ["E402"]
